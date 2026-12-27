@@ -1,23 +1,27 @@
-# know-me-starter
+# know-me
 
 [한국어](README.ko.md)
 
-A small file-based harness that makes your AI coding agent read **your intent**, and get less wrong over time. Plain Markdown plus two Python scripts. No server, no database, no packages.
+A Claude Code plugin that makes Claude read **your intent** and get less wrong over time. Always-on working rules, a hook that recalls only the propositions about you that matter for each prompt, and skills that interview you and tune the profile. Markdown plus two small Python scripts. No server, no database, no packages. It runs on your own Claude subscription.
 
-## 3-minute quickstart
+## Install (2 lines)
 
-Requirements: [Claude Code](https://claude.com/claude-code) (CLI or desktop) and `python3`.
+Requirements: [Claude Code](https://claude.com/claude-code) 2.1.275+ (CLI or desktop) and `python3`.
 
-1. Get this folder (clone or download) and open Claude Code **inside it**. Approve the hook if asked.
-2. Want English? Do this first: `cp -r en/me/* me/` (it overwrites `me/`, so run it before the files hold anything of yours). `me/` is Korean by default.
-3. Just ask something. The defaults already apply.
-4. When you have 10–30 minutes, type `/model-me`. It interviews you one question at a time and turns the defaults into *your* rules. Stop any time.
+```
+/plugin marketplace add aidenselfin/know-me-starter
+/plugin install know-me@know-me-starter
+```
 
-Check the hook: `python3 tools/recall.py "the same bug showed up again"` (after step 2; before it, try a Korean sentence).
+Then just talk to Claude. The defaults apply from the first message, and on the first session Claude offers a **3-question, 2-minute quick start** (`/know-me:model-me`) that turns the defaults into *your* rules. Say no and it stops asking after a few sessions. Interviews can be stopped any time.
+
+## Where your data lives
+
+Your profile is created on first use in **`~/.claude/know-me/`** (`me/` rules and propositions, `data/` logs, `learning/` notes), in Korean or English depending on your first message. It is outside the plugin folder, so **plugin updates never overwrite it** and uninstalling the plugin leaves it in place. A rule file you never edited is refreshed to the newest default on update; one you edited is left alone. Change the location with the `KNOW_ME_HOME` environment variable. Switch the language of unedited files: `python3 <plugin>/scripts/recall.py --lang en`.
 
 ## Why smart defaults?
 
-An empty "about me" template asks you to write rules before you know what they should be, so it stays empty. A copy of someone else's profile is wrong in ways you can't see. This starter sits between:
+An empty "about me" template asks you to write rules before you know what they should be, so it stays empty. A copy of someone else's profile is wrong in ways you can't see. This sits between:
 
 - **Working rules** that hold for most people: search before answering changeable facts, verify before saying "done", don't ask what can be decided, no flattery.
 - **15 starter propositions** at confidence `0.6`, tagged `#default`. Low enough to be treated as hypotheses, useful on day one.
@@ -30,71 +34,60 @@ Every default is yours to overwrite. Confirmed ones rise to 0.9 and lose the tag
 ```
 ask → hook attaches related propositions → answer
                                             ↓ wrong? "that's not what I meant"
-        /tune-me rewrites the rule  ←  me/misreads.md gets one line
+        /know-me:tune-me rewrites the rule  ←  misreads.md gets one line
 ```
 
 A contradicted rule is not just down-weighted: it is rewritten **with a condition** ("A when X, B when Y") and the old sentence is kept.
 
-| Path | Role |
+| Hook | What it does |
 |---|---|
-| `CLAUDE.md` / `AGENTS.md` | Entry points (Claude Code / other agents) |
-| `me/purpose.md`, `reading.md`, `core.md` | Always loaded: goal, working protocol, key judgments |
-| `me/intent-dictionary.md` | Always loaded: phrasing → intended answer |
-| `me/propositions.md` | Who you are, one line each; only related lines are loaded |
-| `me/memory.md`, `me/now.md` | Facts (on demand), today's situation (attached for 24h) |
-| `me/misreads.md` | Log of misreadings |
-| `tools/recall.py` | Prompt hook (`--test` for a self-check) |
-| `tools/collect.py` | Optional: gather your own past messages for `/tune-me` |
+| `SessionStart` | Loads the four always-on files (`purpose`, `reading`, `core`, `intent-dictionary`) once per session and again after `/compact`. |
+| `UserPromptSubmit` | First run: creates `~/.claude/know-me/`. Every prompt: attaches the related propositions, one-line reminders for repeated failures, today's situation (`now.md`). |
+| `Stop` | If the question needs outside facts but nothing was opened this turn, sends the answer back once to search and read sources. |
 
 | Skill | Use it to |
 |---|---|
-| `/model-me` | Be interviewed so the model learns how you decide |
-| `/tune-me` | Apply corrections and new data |
-| `/interview-me` | Pin down what you want before building something |
-| `/study` | Learn something instead of being handed the answer |
+| `/know-me:model-me` | Be interviewed so the model learns how you decide (starts with a 3-question quick start) |
+| `/know-me:tune-me` | Apply corrections and new data |
+| `/know-me:interview-me` | Pin down what you want before building something |
+| `/know-me:aha` | Get the angle you were not standing at (flipped premise, incentives, what already exists) |
+| `/know-me:co-write` | Write long pieces in your voice without inventing your experiences |
+| `/know-me:reader-check` | Read a draft as the reader and cut what loses them |
+| `/know-me:study` | Learn something instead of being handed the answer |
 
-`model-me`, `tune-me` and `study` are written in Korean; they instruct the agent to talk in your language.
+`model-me`, `tune-me` and `study` are written in Korean; they instruct Claude to talk in your language.
 
-## Korean / English
+## Moving from the old clone-the-folder version
 
-Korean is the default. English versions of every `me/` file live in `en/me/`:
-
-```bash
-cp -r en/me/* me/     # switch to English (overwrites me/)
-git checkout -- me/   # back to the shipped Korean files (discards your changes)
-```
+Copy your old `me/` into `~/.claude/know-me/me/` (your files win over the defaults), delete the clone's `CLAUDE.md` / `.claude/settings.json`, and install the plugin. If the plugin finds the old project hook it stays silent, so nothing is injected twice.
 
 ## Other agents
 
-Point your agent at `AGENTS.md`. The automatic hook and slash commands are Claude Code features; elsewhere the agent runs `recall.py` and reads the skill files as instructed.
-
-## Use it in every project (optional)
-
-Add to `~/.claude/CLAUDE.md`, adjusting the path:
-
-```markdown
-@~/know-me-starter/me/purpose.md
-@~/know-me-starter/me/reading.md
-@~/know-me-starter/me/core.md
-@~/know-me-starter/me/intent-dictionary.md
-In the files above, `me/` and `tools/` mean the folders inside ~/know-me-starter.
-```
-
-Add the `UserPromptSubmit` hook from `.claude/settings.json` to `~/.claude/settings.json`, replacing `$CLAUDE_PROJECT_DIR` with the absolute path. Copy or symlink `.claude/skills/*` into `~/.claude/skills/`.
+Plugins are a Claude Code feature. Elsewhere, read `~/.claude/know-me/me/*.md` as your agent's instructions and run `python3 plugins/know-me/scripts/recall.py "<message>"` before answering (see [AGENTS.md](AGENTS.md)).
 
 ## Privacy
 
-- Your profile is plain text in this folder. The scripts make no network calls. What the agent loads is sent to your model provider like any other prompt.
-- **`me/` is tracked by git.** Once it describes you, do not push it to a public repository. Remove the remote (`git remote remove origin`) or use a private one.
-- `data/`, `learning/` and `me/archive/` are git-ignored.
-- Don't store passwords, keys, ID numbers, other people's names, or health/financial details.
+- Your profile is plain text on your machine. The scripts make no network calls. What Claude loads is sent to your model provider like any other prompt.
+- `~/.claude/know-me/` is not a git repository. Don't commit it to a public one.
+- Don't store passwords, keys, ID numbers, other people's names, or health/financial details in it.
+- Plugin hooks run with your user's permissions. Read `plugins/know-me/hooks/hooks.json` and `scripts/` before installing; they are short.
+
+## Develop / test locally
+
+```bash
+claude plugin validate .                              # marketplace
+claude plugin validate plugins/know-me                # plugin
+python3 plugins/know-me/scripts/recall.py --test      # hook self-test
+claude --plugin-dir plugins/know-me                   # try without installing
+```
 
 ## Credits
 
 - `interview-me` skill: [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT), unmodified.
 - Ideas behind `model-me`: [OB1](https://github.com/NateBJones-Projects/OB1) `work-operating-model`, [yourself-skill](https://github.com/notdog1998/yourself-skill), [personal-context-portfolio](https://github.com/nlwhittemore/personal-context-portfolio), the Critical Decision Method (Klein et al.) and the Repertory Grid (Kelly).
+- `aha`: Deng, Brucks & Toubia 2026 ([arXiv 2602.20408](https://arxiv.org/abs/2602.20408)) on persona + chain-of-thought for idea diversity.
 - Confidence-scored propositions: inspired by the GUM (General User Models) research.
 
 ## License
 
-[MIT](LICENSE). To turn it off, delete `CLAUDE.md` and `.claude/settings.json`.
+[MIT](LICENSE). To turn it off: `/plugin uninstall know-me@know-me-starter`.

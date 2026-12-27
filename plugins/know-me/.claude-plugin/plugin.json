@@ -1,0 +1,25 @@
+{
+  "name": "know-me",
+  "displayName": "know-me (나를 아는 AI)",
+  "version": "0.2.0",
+  "description": "Makes Claude read your intent and get less wrong over time: always-on working rules, a hook that recalls only the relevant propositions about you, and skills that interview you and tune the profile. Your profile lives in ~/.claude/know-me, never inside the plugin.",
+  "author": {
+    "name": "know-me-starter contributors"
+  },
+  "homepage": "https://github.com/aidenselfin/know-me-starter",
+  "repository": "https://github.com/aidenselfin/know-me-starter",
+  "license": "MIT",
+  "keywords": [
+    "personalization",
+    "interview",
+    "memory",
+    "korean",
+    "hooks"
+  ],
+  "network": {
+    "hosts": []
+  },
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/aidenselfin/know-me-starter#readme",
+  "supportUrl": "https://github.com/aidenselfin/know-me-starter/issues"
+}

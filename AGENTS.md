@@ -1,13 +1,11 @@
 # know-me (entry point for non-Claude agents)
 
-At the start of every session, read these files and follow them (agents that do not expand `@` imports must open them):
+The Claude Code plugin lives in `plugins/know-me/`. Agents without plugin support can use the same files:
 
-@me/purpose.md
-@me/reading.md
-@me/core.md
-@me/intent-dictionary.md
-
-- If your agent has no prompt hook, run `python3 tools/recall.py "<user message>"` before answering a non-trivial request, and use the output as private context.
-- Open `me/memory.md` only when you need a fact about the user, `me/now.md` for their current situation.
-- When you misread the user, append one line to `me/misreads.md`.
-- Skills live in `.claude/skills/<name>/SKILL.md`. When the user asks for `model-me`, `tune-me`, `interview-me` or `study`, read that file and follow it.
+1. Create the profile once: `python3 plugins/know-me/scripts/recall.py "hello"` (creates `~/.claude/know-me/me/`; set `KNOW_ME_HOME` to change it).
+2. At the start of every session, read these files and follow them:
+   - `~/.claude/know-me/me/purpose.md`, `reading.md`, `core.md`, `intent-dictionary.md`
+3. Before answering a non-trivial request, run `python3 plugins/know-me/scripts/recall.py "<user message>"` and use the output as private context.
+4. Open `me/memory.md` only when you need a fact about the user, `me/now.md` for their current situation.
+5. When you misread the user, append one line to `me/misreads.md`.
+6. Skills live in `plugins/know-me/skills/<name>/SKILL.md`. When the user asks for `model-me`, `tune-me`, `interview-me`, `aha`, `co-write`, `reader-check` or `study`, read that file and follow it (`me/`, `data/`, `learning/` mean the folders under `~/.claude/know-me/`).

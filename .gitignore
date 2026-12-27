@@ -1,12 +1,6 @@
-# personal raw data and study notes
-data/
-learning/
-me/archive/
-docs/intent/
-CLAUDE.local.md
-.claude/settings.local.json
-
-.env
-.DS_Store
 __pycache__/
 *.pyc
+.DS_Store
+.env
+CLAUDE.local.md
+.claude/settings.local.json
