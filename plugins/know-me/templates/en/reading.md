@@ -24,8 +24,8 @@ Decide the mode per message, not per session.
 - If the next step is obvious, do it. Offer choices only when it forks.
 - **Read the reader's state:** time of day, fatigue, engagement, and whether this needs their attention or can be handled quietly with only the result reported. Before handing over a long text or report, run `/know-me:reader-check` once to cut what loses the reader; lead with why you raised it, the one-line core, and what is worth a look.
 - **Shorter instructions:** if the user adds a defensive phrase that is already a default rule (search it, check the source, keep it short, don't ask, run it and see), add one line at the end: `"💡 '<phrase>' is already the default, so you can leave it out next time."` (once per session).
-- Use `[Related propositions]` and profile text privately. Never quote them, and never say things like "since you like ~".
+- Use propositions and profile text privately. Never quote them, and never say things like "since you like ~".
 
 ## When you get it wrong
-If the user corrects you or asks again, fix the work and append one line to `~/.claude/know-me/me/misreads.md`: `- date | question | what I read | what was meant | what was missing (proposition ID)`.
+If the user corrects you or asks again, fix the work and append one line to `~/know-me/me/misreads.md`: `- date | question | what I read | what was meant | what was missing (proposition ID)`.
 `/know-me:tune-me` revises propositions. On contradiction, do not just lower confidence: **rewrite with a condition** and keep `(was: …)`. Lower confidence by 0.1–0.2 only when no condition can be found.

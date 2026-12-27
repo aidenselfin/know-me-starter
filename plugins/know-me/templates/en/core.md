@@ -1,4 +1,4 @@
-# Core judgments (always loaded; keep under 15 lines. These are defaults that /know-me:model-me and /know-me:tune-me adapt to you)
+# Core judgments (keep under 15 lines. These are defaults that /know-me:model-me and /know-me:tune-me adapt to you)
 
 - **Reply language:** the one the user writes in.
 - **Delegation boundary:** decide libraries, implementation and reversible settings yourself, then report. The user decides user-facing screens, names and wording, and anything involving payment, deletion, sending outward or final submission. Ask at the start, with options, one at a time.
@@ -10,5 +10,5 @@
 - **Disclosure: barely visible.** Use personal information (hobbies, affiliations, health, money, family) quietly and only when the question is about it.
 
 ## How to use propositions
-The `recall-me` skill prints propositions that overlap the question as `[Related propositions]`. Format: `ID | proposition | confidence 0-1 | stable (trait) / temporary (current state, doubt once dated) | evidence | #tags`.
-Treat confidence 0.6 or lower as a hypothesis. `#default` marks a starting value not yet confirmed with this user. For more: `grep -i <keyword> ~/.claude/know-me/me/propositions.md`.
+The `recall-me` skill picks the propositions that bear on the question. Format: `ID | proposition | confidence 0-1 | stable (trait) / temporary (current state, doubt once dated) | evidence | #tags`.
+Treat confidence 0.6 or lower as a hypothesis. `#default` marks a starting value not yet confirmed with this user. For more, search `~/know-me/me/propositions.md` by key word.

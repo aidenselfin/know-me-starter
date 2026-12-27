@@ -7,14 +7,14 @@ description: know-me의 초상(propositions.md·core.md)·의도 사전을 고�
 
 사용자가 쓰는 언어로 묻고 기록한다. (Talk and record in the user's language.)
 
-경로: 아래의 `me/`·`data/`·`learning/`은 `~/.claude/know-me/` 안의 폴더다(환경변수 `KNOW_ME_HOME`가 있으면 그곳). 없으면 만든다. 플러그인 폴더에는 아무것도 쓰지 않는다.
+경로: 아래의 `me/`·`data/`·`learning/`은 `~/know-me/` 안의 폴더다. 없으면 만든다. `me/`에 없는 파일은 `${CLAUDE_PLUGIN_ROOT}/templates/ko/`(한국어 사용자) 또는 `templates/en/`(그 밖)의 같은 이름 파일이 기본값이다. **고칠 파일만** 기본값에 바뀐 내용을 반영해 `me/`에 쓴다. 안 고치는 파일은 복사하지 않는다. 파일은 셸 명령 말고 Read·Write·Edit 도구로 다룬다(허용 창이 덜 뜬다). 플러그인 폴더에는 아무것도 쓰지 않는다.
 
 파일: `me/`의 `propositions.md`(누구인가, 명제), `core.md`(핵심 판단), `intent-dictionary.md`(표현→의도), `reading.md`(읽는 법), `misreads.md`(오독 기록).
 
 ## 0. 갱신 규칙 (모든 반영에 적용, Karpathy "LLM Wiki" 방식)
 세 층으로 본다. **원본**(`data/`의 원자료·증거 노트·interview-log)은 읽기만 하고 고치지 않는다. **위키**(`me/`)는 Claude가 고친다. **규칙**은 이 스킬과 `me/reading.md`·`me/core.md`다(고치면 그 파일은 플러그인 업데이트로 덮이지 않는다).
 새 자료나 오독을 넣을 때는 새 줄을 덧붙이지 말고, 관련된 기존 줄을 하나씩 찾아 셋 중 하나로 처리한다.
-명제 형식: `- P## | 명제 | 확신 | 지속·일시 YYYY-MM | 근거 | #태그` (`propositions.md` 머리 참고). 태그는 질문에 나올 법한 낱말로 단다(`recall-me` 스킬의 `recall.py`가 태그·글자 겹침으로 꺼낸다).
+명제 형식: `- P## | 명제 | 확신 | 지속·일시 YYYY-MM | 근거 | #태그` (`propositions.md` 머리 참고). 태그는 질문에 나올 법한 낱말로 단다(`recall-me` 스킬이 태그와 뜻으로 고른다).
 - **같은 말** → 근거 칸에 보태고 확신 +0.1(상한 0.9). `#default` 줄이 사용자에게서 확인되면 `#default`를 뗀다.
 - **새 내용** → 맞는 절에 새 ID로. 근거 없으면 확신 0.5.
 - **모순** → 확신만 깎지 말고 `reading.md`의 '틀렸을 때' 규칙대로 **조건을 붙여 다시 쓴다.** 옛 문장은 `(이전: …)`로 남긴다. 시기 차이면 `일시`+날짜로, 상황 차이면 "○○일 땐 A, △△일 땐 B"로.
@@ -31,7 +31,7 @@ description: know-me의 초상(propositions.md·core.md)·의도 사전을 고�
 
 ## 2. 새 데이터 반영 (ingest)
 사용자가 `data/raw/`(또는 지정 폴더)에 데이터를 넣었다고 하면:
-1. Claude 기록이면 `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/collect.py" <conversations.json> > data/utterances.jsonl`, 그 밖(메신저 txt 등)은 사용자 발화만 추린다. 데이터는 로컬에서만 다룬다.
+1. 사용자가 지정한 파일만 읽는다(Claude 내보내기 `conversations.json`, 메신저 txt 등). 그중 사용자가 직접 쓴 말만 추려 `data/utterances.md`에 날짜와 함께 적는다. 파일이 크면 나눠 읽는다. 데이터는 로컬에서만 다룬다.
 2. 서브에이전트로 전부 읽고 `data/notes-<이름>.md`에 증거 노트(가치·사고방식·지금 흐름·긴장·억지 연결 위험, 인용+확신도+자료의 날짜)를 쓴다.
 3. 노트를 propositions 각 절과 맞대어 0의 넷(같은 말/새 내용/모순/낡음)으로 분류하고, **같은 말을 뺀 나머지**를 1의 4단계처럼 제안한다. 자료가 옛날 것이면 현재 줄을 바꾸지 말고 "예전엔 ~"으로만 붙인다. 데이터로 안 보이는 빈칸은 선택지 질문 1~3개로 묻는다(채팅, 한 번에 하나, 설명 공간 포함).
 
@@ -39,7 +39,7 @@ description: know-me의 초상(propositions.md·core.md)·의도 사전을 고�
 propositions·core·intent-dictionary·memory를 함께 읽고 찾는다: 서로 모순인 줄, 표시 없이 낡은 '지금 머릿속', 근거 괄호가 없는 줄, misreads에서 두 번 이상 나왔는데 반영 안 된 패턴. 목록만 보여 주고, 승인된 것만 0의 규칙으로 표시한다.
 
 ## 4. 효과 확인 (선택)
-`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/recall.py" '질문'`으로 고친 명제가 실제로 꺼내지는지 확인한다. 안 꺼내지면 태그를 질문에 나올 낱말로 바꾼다.
+고친 명제가 걸려야 할 질문 두 개를 떠올려 `recall-me` 순서대로 골라 보고, 그 명제가 뽑히는지 확인한다. 안 뽑히면 태그를 질문에 나올 낱말로 바꾼다.
 
 ## 금지
 - 비밀번호·키·식별번호·타인 실명을 초상에 넣지 않는다.
