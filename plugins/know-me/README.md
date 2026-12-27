@@ -36,6 +36,7 @@ The plugin contains only instructions for Claude. It runs no code of its own. Cl
 | `model-me` | the same folder | your answers and the notes made from them, in `~/know-me/` |
 | `tune-me` | the same folder, and any file of your own messages that you point it to | the notes you approve, in `~/know-me/` |
 | `co-write` | your writing rules in the same folder | drafts and the writing rules learned from your edits, in `~/know-me/` |
+| `aha` | the same folder | a short line on which angle helped, in `~/know-me/data/` |
 | `study` | `~/know-me/learning/` | what you have not understood yet, in the same folder |
 
 - **Network:** the plugin has no server and sends nothing anywhere itself. What Claude reads becomes part of your conversation, like any other text. The working rules do ask Claude to search the web when an answer depends on facts that change.
@@ -43,6 +44,10 @@ The plugin contains only instructions for Claude. It runs no code of its own. Cl
 - **Optional always-on rules:** the quick start asks whether to add one line, `@~/know-me/me/core.md`, to your `~/.claude/CLAUDE.md`. It is added only if you say yes. Delete the line to turn it off.
 
 Don't store passwords, keys, ID numbers or other people's private details in your profile.
+
+## Privacy
+
+[Privacy](https://github.com/aidenselfin/know-me-starter/blob/directory/plugins/know-me/PRIVACY.md): what is stored, where, and how to delete it.
 
 ## License
 

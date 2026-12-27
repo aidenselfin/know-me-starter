@@ -1,7 +1,7 @@
 {
   "name": "know-me",
   "displayName": "know-me",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Helps Claude read your intent and get less wrong over time: a skill that recalls your working rules and only the relevant notes about you, and skills that interview you and fix what Claude misread. Your profile stays in ~/know-me, never inside the plugin.",
   "author": {
     "name": "know-me-starter contributors"
