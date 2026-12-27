@@ -1,7 +1,7 @@
 {
   "name": "know-me",
   "displayName": "know-me (나를 아는 AI)",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Makes Claude read your intent and get less wrong over time: always-on working rules, a hook that recalls only the relevant propositions about you, and skills that interview you and tune the profile. Your profile lives in ~/.claude/know-me, never inside the plugin.",
   "author": {
     "name": "know-me-starter contributors"

@@ -1,0 +1,19 @@
+{
+  "name": "second-angle",
+  "displayName": "second-angle",
+  "version": "0.1.0",
+  "description": "Four thinking skills: find the angle you are missing, read a draft as its reader, co-write without invented experiences, and study one step at a time. Stores nothing.",
+  "author": {
+    "name": "know-me-starter contributors"
+  },
+  "homepage": "https://github.com/aidenselfin/know-me-starter/tree/main/plugins/second-angle",
+  "repository": "https://github.com/aidenselfin/know-me-starter",
+  "license": "MIT",
+  "keywords": [
+    "thinking",
+    "writing",
+    "study",
+    "korean"
+  ],
+  "icon": "./.claude-plugin/icon.png"
+}

@@ -4,6 +4,8 @@
 
 Claude가 **내 의도**를 읽고, 쓸수록 덜 틀리게 만드는 Claude Code 플러그인입니다. 항상 켜져 있는 일하는 규칙, 질문마다 나에 관한 명제 중 관련된 것만 꺼내 붙이는 훅, 인터뷰하고 초상을 고치는 스킬로 이뤄져 있습니다. 마크다운과 작은 파이썬 스크립트 2개뿐이고 서버·DB·패키지 설치가 없습니다. **내 Claude 구독**으로 돌아갑니다.
 
+저장 없이 생각·글쓰기 스킬만 쓰고 싶다면 같은 저장소의 [second-angle](plugins/second-angle/README.md)를 보세요.
+
 ## 설치 (2줄)
 
 필요한 것: [Claude Code](https://claude.com/claude-code) 2.1.275 이상(CLI 또는 데스크톱), `python3`.
@@ -82,7 +84,7 @@ claude --plugin-dir plugins/know-me                   # 설치 없이 써 보기
 ## 출처
 
 - `interview-me` 스킬: [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)(MIT), 수정 없음.
-- `model-me`의 바탕: [OB1](https://github.com/NateBJones-Projects/OB1) `work-operating-model`, [yourself-skill](https://github.com/notdog1998/yourself-skill), [personal-context-portfolio](https://github.com/nlwhittemore/personal-context-portfolio), 결정적 사건 면접법(Klein 외)과 레퍼토리 그리드(Kelly).
+- `model-me`의 바탕: [OB1](https://github.com/NateBJones-Projects/OB1) `work-operating-model`, [yourself-skill](https://github.com/notdog1998/yourself-skill), 결정적 사건 면접법(Klein 외)과 레퍼토리 그리드(Kelly).
 - `aha`: Deng·Brucks·Toubia 2026([arXiv 2602.20408](https://arxiv.org/abs/2602.20408)), 아이디어 다양성에 페르소나와 단계별 사고를 같이 쓰는 방법.
 - 확신도 있는 명제: GUM(General User Models) 연구에서 착안했습니다.
 

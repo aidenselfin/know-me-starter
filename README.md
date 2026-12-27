@@ -4,6 +4,8 @@
 
 A Claude Code plugin that makes Claude read **your intent** and get less wrong over time. Always-on working rules, a hook that recalls only the propositions about you that matter for each prompt, and skills that interview you and tune the profile. Markdown plus two small Python scripts. No server, no database, no packages. It runs on your own Claude subscription.
 
+Want only the thinking and writing skills, with nothing stored? See [second-angle](plugins/second-angle/README.md) in this repository.
+
 ## Install (2 lines)
 
 Requirements: [Claude Code](https://claude.com/claude-code) 2.1.275+ (CLI or desktop) and `python3`.
@@ -84,7 +86,7 @@ claude --plugin-dir plugins/know-me                   # try without installing
 ## Credits
 
 - `interview-me` skill: [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT), unmodified.
-- Ideas behind `model-me`: [OB1](https://github.com/NateBJones-Projects/OB1) `work-operating-model`, [yourself-skill](https://github.com/notdog1998/yourself-skill), [personal-context-portfolio](https://github.com/nlwhittemore/personal-context-portfolio), the Critical Decision Method (Klein et al.) and the Repertory Grid (Kelly).
+- Ideas behind `model-me`: [OB1](https://github.com/NateBJones-Projects/OB1) `work-operating-model`, [yourself-skill](https://github.com/notdog1998/yourself-skill), the Critical Decision Method (Klein et al.) and the Repertory Grid (Kelly).
 - `aha`: Deng, Brucks & Toubia 2026 ([arXiv 2602.20408](https://arxiv.org/abs/2602.20408)) on persona + chain-of-thought for idea diversity.
 - Confidence-scored propositions: inspired by the GUM (General User Models) research.
 
