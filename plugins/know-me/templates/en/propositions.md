@@ -1,4 +1,4 @@
-# Propositions (the `recall.py` hook pulls only the ones related to each question)
+# Propositions (the `recall-me` skill pulls only the ones related to each question)
 Format: `- P## | proposition | confidence | stable/temporary | evidence | #tags`. Confidence: user-confirmed 0.9, seen in behavior 0.8, inference approved 0.7, default 0.6, unsourced 0.5.
 How to revise: on counter-evidence, do not just lower confidence; **rewrite with a condition** and keep the old sentence as `(was: …)`.
 

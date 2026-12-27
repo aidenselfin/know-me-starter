@@ -6,7 +6,7 @@
     {
       "name": "know-me",
       "source": "./plugins/know-me",
-      "description": "Working rules + per-prompt recall of your own propositions + interview/tune skills. Profile stays in ~/.claude/know-me."
+      "description": "Working rules + recall of your own propositions when they matter + interview/tune skills. Profile stays in ~/.claude/know-me."
     }
   ]
 }

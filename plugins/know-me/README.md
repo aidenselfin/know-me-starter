@@ -1,22 +1,23 @@
 # know-me
 
-Makes Claude read **your intent** and get less wrong over time. know-me gives Claude a small set of working rules that hold for most people, recalls only the notes about you that matter for each prompt, and offers skills that interview you and rewrite those notes when Claude misreads you. Plain Markdown plus three short Python scripts: no server, no database, no packages, no network calls.
+Helps Claude read **your intent** and get less wrong over time. know-me starts from a small set of working rules that hold for most people, recalls only the notes about you that matter for the request, and offers skills that interview you and rewrite those notes when Claude misreads you. Plain Markdown plus two short Python scripts: no server, no hooks, no database, no packages, no network calls.
 
 Full docs, Korean README and source: <https://github.com/aidenselfin/know-me-starter>
 
-## Install
+## Install and start
 
 ```
-/plugin marketplace add aidenselfin/know-me-starter
+/plugin marketplace add aidenselfin/know-me-starter@directory
 /plugin install know-me@know-me-starter
 ```
 
-Requires Claude Code 2.1.275+ and `python3`. Then just talk to Claude. On the first session it offers a 3-question, 2-minute quick start (`/know-me:model-me`).
+Requires Claude Code and `python3`. Then run `/know-me:model-me` for a 3-question, 2-minute quick start. After that, just talk to Claude: it calls `recall-me` when an answer depends on you.
 
 ## Skills
 
 | Skill | Use it to |
 |---|---|
+| `/know-me:recall-me` | Load your rules and the notes related to this request (Claude also calls it by itself) |
 | `/know-me:model-me` | Be interviewed so Claude learns how you decide |
 | `/know-me:tune-me` | Apply a correction ("that's not what I meant") or new data |
 | `/know-me:interview-me` | Pin down what you want before building something |
@@ -27,16 +28,16 @@ Requires Claude Code 2.1.275+ and `python3`. Then just talk to Claude. On the fi
 
 ## What runs, what it reads and writes
 
-| Hook | Runs | Reads | Writes |
-|---|---|---|---|
-| `SessionStart` | `scripts/recall.py --session-start` | `~/.claude/know-me/me/{purpose,reading,core,intent-dictionary}.md` | a session marker in `~/.claude/know-me/.sessions/`; after a plugin update, refreshes template files you never edited |
-| `UserPromptSubmit` | `scripts/recall.py` | your prompt, `~/.claude/know-me/me/propositions.md`, `now.md` | first run: copies `templates/` into `~/.claude/know-me/`; `state.json` and the session marker there |
-| `Stop` | `scripts/search_gate.py` | this session's transcript (to count searches and opened pages) | nothing |
+The plugin has no hooks and no background process. Two scripts run only when a skill asks Claude to run them, under your normal permission prompts.
 
-- **Network:** none. The scripts never open a connection. What the hooks print is added to your prompt and goes to your model provider like any other text.
+| Script | Run by | Reads | Writes |
+|---|---|---|---|
+| `scripts/recall.py` | `recall-me`, `model-me`, `tune-me` | `~/.claude/know-me/me/` and one short line about your request | first run: copies `templates/` into `~/.claude/know-me/`; `state.json` there; after a plugin update, refreshes template files you never edited |
+| `scripts/collect.py` | `tune-me`, only when you ask it to import your own past messages | your local Claude Code history and any export file you name | nothing itself; the skill saves its output to `~/.claude/know-me/data/` |
+
+- **Network:** none. The scripts never open a connection. What they print becomes part of your conversation and goes to your model provider like any other text.
 - **Your data:** plain text in `~/.claude/know-me/` (follows `CLAUDE_CONFIG_DIR`; override with `KNOW_ME_HOME`). It is outside the plugin folder, so updates never overwrite it and uninstalling leaves it in place. Delete the folder to remove everything.
-- **Stop hook:** if a question needs outside facts but nothing was opened this turn, it asks Claude once to search and read sources before answering. At most once per turn.
-- `scripts/collect.py` runs only when you ask `/know-me:tune-me` to import your own past messages. It reads local files and prints to stdout.
+- **Optional always-on rules:** the quick start asks whether to add one line, `@~/.claude/know-me/me/core.md`, to your `~/.claude/CLAUDE.md`. It is added only if you say yes. Delete the line to turn it off.
 
 Don't store passwords, keys, ID numbers or other people's private details in your profile.
 

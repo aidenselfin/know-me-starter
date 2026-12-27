@@ -10,5 +10,5 @@
 - **Disclosure: barely visible.** Use personal information (hobbies, affiliations, health, money, family) quietly and only when the question is about it.
 
 ## How to use propositions
-A hook attaches propositions that overlap the question as `[Related propositions]`. Format: `ID | proposition | confidence 0-1 | stable (trait) / temporary (current state, doubt once dated) | evidence | #tags`.
+The `recall-me` skill prints propositions that overlap the question as `[Related propositions]`. Format: `ID | proposition | confidence 0-1 | stable (trait) / temporary (current state, doubt once dated) | evidence | #tags`.
 Treat confidence 0.6 or lower as a hypothesis. `#default` marks a starting value not yet confirmed with this user. For more: `grep -i <keyword> ~/.claude/know-me/me/propositions.md`.

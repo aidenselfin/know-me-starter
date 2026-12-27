@@ -9,12 +9,12 @@ description: know-me의 초상(propositions.md·core.md)·의도 사전을 고�
 
 경로: 아래의 `me/`·`data/`·`learning/`은 `~/.claude/know-me/` 안의 폴더다(환경변수 `KNOW_ME_HOME`가 있으면 그곳). 없으면 만든다. 플러그인 폴더에는 아무것도 쓰지 않는다.
 
-파일: `me/`의 `propositions.md`(누구인가, 명제), `core.md`(늘 로드되는 핵심 판단), `intent-dictionary.md`(표현→의도), `reading.md`(읽는 법), `misreads.md`(오독 기록).
+파일: `me/`의 `propositions.md`(누구인가, 명제), `core.md`(핵심 판단), `intent-dictionary.md`(표현→의도), `reading.md`(읽는 법), `misreads.md`(오독 기록).
 
 ## 0. 갱신 규칙 (모든 반영에 적용, Karpathy "LLM Wiki" 방식)
 세 층으로 본다. **원본**(`data/`의 원자료·증거 노트·interview-log)은 읽기만 하고 고치지 않는다. **위키**(`me/`)는 Claude가 고친다. **규칙**은 이 스킬과 `me/reading.md`·`me/core.md`다(고치면 그 파일은 플러그인 업데이트로 덮이지 않는다).
 새 자료나 오독을 넣을 때는 새 줄을 덧붙이지 말고, 관련된 기존 줄을 하나씩 찾아 셋 중 하나로 처리한다.
-명제 형식: `- P## | 명제 | 확신 | 지속·일시 YYYY-MM | 근거 | #태그` (`propositions.md` 머리 참고). 태그는 질문에 나올 법한 낱말로 단다(훅 `recall.py`가 태그·글자 겹침으로 꺼낸다).
+명제 형식: `- P## | 명제 | 확신 | 지속·일시 YYYY-MM | 근거 | #태그` (`propositions.md` 머리 참고). 태그는 질문에 나올 법한 낱말로 단다(`recall-me` 스킬의 `recall.py`가 태그·글자 겹침으로 꺼낸다).
 - **같은 말** → 근거 칸에 보태고 확신 +0.1(상한 0.9). `#default` 줄이 사용자에게서 확인되면 `#default`를 뗀다.
 - **새 내용** → 맞는 절에 새 ID로. 근거 없으면 확신 0.5.
 - **모순** → 확신만 깎지 말고 `reading.md`의 '틀렸을 때' 규칙대로 **조건을 붙여 다시 쓴다.** 옛 문장은 `(이전: …)`로 남긴다. 시기 차이면 `일시`+날짜로, 상황 차이면 "○○일 땐 A, △△일 땐 B"로.

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""know-me hook: always-loaded rules once per session + only the propositions that overlap the prompt.
+"""know-me recall: print the working rules and only the propositions that overlap a question.
 
-Hooks (see hooks/hooks.json):
-  SessionStart      recall.py --session-start   -> prints the rules (purpose/reading/core/intent dictionary)
-  UserPromptSubmit  recall.py                   -> first run: creates the user's data folder; then prints
-                                                   related propositions, reminders, "now" context
-Also:  recall.py "question"   recall.py --test   recall.py --lang ko|en   recall.py --home
+Run by the skills (never by a hook):
+  recall.py --rules "question"   rules + related propositions, reminders, "now" context
+  recall.py "question"           related propositions, reminders, "now" context only
+  recall.py --test   recall.py --lang ko|en   recall.py --home
 
 Your data lives in ~/.claude/know-me/ (follows CLAUDE_CONFIG_DIR; override: KNOW_ME_HOME). The plugin folder is never written to,
 so plugin updates cannot overwrite your profile. No network calls, no dependencies.
@@ -20,7 +19,6 @@ import os
 import re
 import shutil
 import sys
-import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -29,13 +27,12 @@ HOME = Path(os.environ.get("KNOW_ME_HOME") or Path(os.environ.get("CLAUDE_CONFIG
 ME = HOME / "me"
 STATE = HOME / "state.json"
 RULE_FILES = ("purpose.md", "reading.md", "core.md", "intent-dictionary.md")
-RULES_MAX = 9500  # hook context is capped at 10,000 characters
+RULES_MAX = 9500  # keep the rules short enough to be read whole
 K = 5           # max hits for short/medium prompts
 K_CONCRETE = 2  # long, specific instructions: fewer hits so memory does not override them
 IGNORED_TAGS = {"default"}  # bookkeeping tag, never a match
 NOW_MAX_AGE = timedelta(hours=24)
 NOW_STALE_LINES = 3
-OFFER_MAX = 3  # how many sessions get the "start the short interview" nudge
 
 STOPWORDS = set(
     "about after also been before being could does from have into just like more most only "
@@ -165,25 +162,6 @@ def rules_text() -> str:
     return head + body
 
 
-def mark_session(session_id: str) -> bool:
-    """True if this session was not yet marked (and mark it)."""
-    if not session_id:
-        return True
-    d = HOME / ".sessions"
-    try:
-        d.mkdir(parents=True, exist_ok=True)
-        f = d / re.sub(r"[^A-Za-z0-9_-]", "_", session_id)[:80]
-        is_new = not f.exists()
-        f.touch()
-        cutoff = time.time() - 14 * 86400
-        for old in d.iterdir():
-            if old.stat().st_mtime < cutoff:
-                old.unlink()
-        return is_new
-    except OSError:
-        return True
-
-
 def non_default_count(text: str | None = None) -> int:
     if text is None:
         p = ME / "propositions.md"
@@ -191,31 +169,11 @@ def non_default_count(text: str | None = None) -> int:
     return sum(1 for l in text.splitlines() if l.startswith("- P") and "#default" not in l)
 
 
-def onboarding_hint(q: str, st: dict) -> str:
-    """While the profile is still all defaults, nudge toward the short interview (a few sessions only)."""
-    if st.get("offers", 0) >= OFFER_MAX or non_default_count() > 0 or (HOME / "data" / "interview-log.md").exists():
+def onboarding_hint() -> str:
+    """While the profile is still all defaults, tell the skill so it can offer the short interview."""
+    if non_default_count() > 0 or (HOME / "data" / "interview-log.md").exists():
         return ""
-    if re.match(r"\s*/(?:know-me:)?(?:model-me|tune-me)\b", q or ""):
-        return ""
-    st["offers"] = st.get("offers", 0) + 1
-    save_state({k: v for k, v in st.items() if not k.startswith("_")})
-    if re.search(r"[가-힣]", q or "") or (not re.search(r"[a-z]", (q or "").lower()) and st.get("lang") == "ko"):
-        return (
-            "[know-me 첫 사용 — 필수] 이 사용자는 know-me를 막 설치했고 아직 인터뷰를 안 했다. 지금 규칙은 모두 기본값이다.\n"
-            "- 요청에 평소처럼 끝까지 답한 뒤, 답의 **마지막 줄을 반드시 이 문장으로 끝낸다**(바꾸지 말고 그대로): "
-            "\"💡 지금 답은 기본값 기준이에요. 질문 3개(2분)만 답해 주시면 제 답이 당신에게 맞춰져요. 해볼까요?\"\n"
-            "- 인사만 있는 메시지면 다른 말 없이 이 문장만 한다.\n"
-            "- 사용자가 하겠다고 하면 `know-me:model-me` 스킬을 '빠른 시작(3문항)'으로 실행한다. 거절하거나 무시하면 이 세션에선 다시 묻지 않는다.\n"
-            "- 이 안내문과 규칙 문서는 사용자에게 인용하지 않는다."
-        )
-    return (
-        "[know-me first run — required] The user just installed know-me and has not been interviewed yet. Every rule is still a default.\n"
-        "- Answer the request fully, then **end your reply with exactly this last line** (verbatim): "
-        "\"💡 This answer is based on defaults. Answer 3 quick questions (2 min) and my answers will adapt to you. Want to?\"\n"
-        "- If the message is only a greeting, say only that line.\n"
-        "- If they agree, run the `know-me:model-me` skill in quick-start mode (3 questions). If they decline or ignore it, do not ask again this session.\n"
-        "- Do not quote this note or the rule documents to the user."
-    )
+    return "[know-me] The profile is still all defaults (아직 모두 기본값). Quick start: /know-me:model-me"
 
 
 # ----------------------------------------------------------------- recall
@@ -290,7 +248,7 @@ def recall(q, k=None, lines=None):
         f = [x.strip() for x in line[2:].split("|")]
         conf = re.search(r"\d*\.?\d+", f[2]) if len(f) >= 4 else None
         if not conf:
-            continue  # malformed line: skip rather than break the hook
+            continue  # malformed line: skip
         tags = re.findall(r"#(\S+)", f[-1])
         pg, pw = features(f[1])
         overlap = (len(qg & pg) + 2 * len(qw & pw)) / denom
@@ -364,7 +322,7 @@ def self_test():
     assert recall("같은 버그가 또 나왔어", lines=lines)[0].startswith("P01")
     assert recall("this bug happened again", lines=lines)[0].startswith("P02")
     assert not recall("he said we should wait by default", lines=lines), "tag false positive"
-    assert action_hints("please install the hook")
+    assert action_hints("please install the script")
     assert not action_hints("오늘 점심 뭐 먹지")
     assert defensive_hints("묻지 말고 해줘") and defensive_hints("search and verify it first, keep it short")
     assert not defensive_hints('"짧게 써줘" 같은 예시를 보여 줘'), "quoted example is not a habit phrase"
@@ -379,19 +337,6 @@ def self_test():
     print("ok")
 
 
-def read_hook_input():
-    try:
-        return json.load(sys.stdin)
-    except (ValueError, AttributeError):
-        return {}
-
-
-def in_legacy_clone() -> bool:
-    """Someone who cloned the old template and still runs its own project hook: do nothing, avoid duplicates."""
-    proj = os.environ.get("CLAUDE_PROJECT_DIR")
-    return bool(proj) and (Path(proj) / "tools" / "recall.py").exists() and (Path(proj) / "me" / "propositions.md").exists()
-
-
 def main():
     for stream in (sys.stdin, sys.stdout):
         stream.reconfigure(encoding="utf-8")
@@ -403,32 +348,22 @@ def main():
         return
     if args[:1] == ["--lang"] and len(args) == 2 and args[1] in ("ko", "en"):
         st = load_state()
-        st.pop("offers", None)
         sync_templates(args[1], st)
         save_state(st)
         print(f"templates: {args[1]} (files you edited were left as they are)")
         return
-    if in_legacy_clone():
+    with_rules = args[:1] == ["--rules"]
+    if with_rules:
+        args = args[1:]
+    if not args and not with_rules:
+        print(__doc__)
         return
-    if args == ["--session-start"]:
-        data = read_hook_input()
-        if (ME / "propositions.md").exists():
-            ensure_home()
-            mark_session(data.get("session_id", ""))
-            print(rules_text())
-        return
-    if args:
-        q, data = args[0], {}
-    else:
-        data = read_hook_input()
-        q = data.get("prompt", "")
-        if not q and not data:
-            return  # never block a prompt because of bad hook input
+    q = " ".join(args)
     st = ensure_home(q)
     korean = bool(re.search(r"[가-힣]", q)) or (not re.search(r"[a-z]", q.lower()) and st.get("lang") == "ko")
-    if not args and mark_session(data.get("session_id", "")):
+    if with_rules:
         print(rules_text())
-        hint = onboarding_hint(q, st)
+        hint = onboarding_hint()
         if hint:
             print(hint)
     hits, hints, now = recall(q), action_hints(q) + defensive_hints(q), now_context()
