@@ -2,6 +2,8 @@
 
 Four small skills for thinking and writing with Claude. Works in English and Korean. It is plain Markdown: no scripts, no hooks, no server.
 
+These four are a small piece of a larger system, [know-me](https://github.com/aidenselfin/know-me-starter), which keeps notes about how you work and corrects them when Claude misreads you. second-angle is the part that needs no memory. know-me is a separate install and does store a profile on your own computer.
+
 ## Skills and example prompts
 
 | Skill | What it does | Try |
