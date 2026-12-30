@@ -83,6 +83,24 @@ python3 plugins/know-me/scripts/recall.py --test      # hook self-test
 claude --plugin-dir plugins/know-me                   # try without installing
 ```
 
+## Where this came from
+
+Made by Juhyeon Kim ([aidenselfin](https://github.com/aidenselfin)). I have used it every day since November 2026 and write down what works and what fails on [my blog](https://velog.io/@aidenselfin) (Korean).
+
+The idea in one line: **every time the AI misreads you, keep it as an exam question, and add a rule only if the exam score goes up.**
+
+What that exam showed on my own setup (December 27, 2026):
+
+| Questions | Detailed rules (11 KB) | Four goals (2.7 KB) | No instructions |
+|---|---|---|---|
+| 30 past misreads the rules were written for | 0.74 | 0.71 | 0.33 |
+| 14 new misreads | 0.64 | 0.75 | 0.46 |
+| 8 specific instructions | 0.88 | 0.96 | 0.84 |
+
+Telling the AI about you mattered a lot. Piling on detailed rules did not. This is one person's data, graded once by a model, and the gap between the first two columns is within noise. The exam runner is not in this repository yet.
+
+If you build on this, a link back is appreciated.
+
 ## Credits
 
 - `interview-me` skill: [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT), unmodified.
