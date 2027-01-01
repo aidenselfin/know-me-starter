@@ -231,6 +231,17 @@ class Rules(Case):
             self.assertIn(word, start.act("pick", "", [card], {card["question"]: label}))
             self.assertEqual(start.read_jsonl(start.PROOFS)[-1]["result"], pick)
 
+    def test_comparison_fits_a_small_window(self):
+        self.confirm('"결론부터, 짧게"', plain="가나다 라마바사 아자차카\n\n- 타파하 " * 90, mine="One short line.\n" * 40)
+        for rows, cols in ((24, 80), (50, 110), ("", "")):
+            with mock.patch.dict(os.environ, LINES=str(rows), COLUMNS=str(cols)):
+                q = start.card("pick")[0]["question"]
+            width = (cols or 80) - 8
+            used = sum(-(-start.columns(l) // width) or 1 for l in q.splitlines())
+            self.assertLessEqual(used + 13, rows or 24, q)  # 13: frame, options and footer
+            self.assertTrue("①" in q and "②" in q and "전체" in q)
+        self.assertIn("One short line.\n" * 30, start.full_answers())
+
     def test_failed_comparison_claims_nothing(self):
         mid = self.m[KO[0][2]]
         qs = self.rules_card(("결론부터", f"{mid}: 결론부터 한 줄로"))["updatedInput"]["questions"]

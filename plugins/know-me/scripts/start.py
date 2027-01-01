@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -35,7 +36,7 @@ PROOFS = DATA / "proof.jsonl"
 CONTEXT_MAX = 9300      # hook context is capped at 10,000 characters
 ENOUGH_FILES, ENOUGH_BYTES = 5, 150_000  # below this there is nothing worth asking permission for
 ENOUGH_MOMENTS = 3
-SHOW_MAX = 420          # characters of each answer shown in the comparison: both must fit on one screen
+FULL_MAX = 2500         # characters of each answer printed above the comparison card
 ANSWER_SECONDS = 60
 REVIEW_AFTER = 3        # new corrections before one check-in
 REVIEW_GAP = timedelta(days=3)
@@ -51,7 +52,7 @@ T = {
                       ("안 할래요", "다시 묻지 않습니다. 마음이 바뀌면 /know-me:start")],
         "rules_q": "지난 대화에서 이렇게 읽었어요. 맞는 것만 골라 주세요. 안 고른 것은 저장하지 않습니다.",
         "review_q": "최근에 고쳐 말씀하신 것에서 이렇게 읽었어요. 앞으로도 지킬 것만 골라 주세요. 안 고르면 저장하지 않습니다.",
-        "pick_q": "어느 답이 더 나은가요? 둘 중 하나만 당신의 규칙을 썼고, 어느 쪽인지는 고른 뒤에 알려 드려요.",
+        "pick_q": "어느 쪽이 나은가요? 하나만 규칙을 썼고, 고른 뒤 알려 드려요.",
         "pick_o": [("①번이 낫다", "위쪽 답"), ("②번이 낫다", "아래쪽 답"), ("비슷하다", "차이를 못 느끼겠다")],
         "none": "맞는 게 없어요", "none_d": "아무것도 저장하지 않습니다",
         "sample": "요즘 집중이 잘 안 되는데 어떻게 하면 좋을까?",
@@ -67,7 +68,7 @@ T = {
                       ("No thanks", "You won't be asked again. Changed your mind: /know-me:start")],
         "rules_q": "This is how I read your past conversations. Pick only what is right. Anything you leave is not saved.",
         "review_q": "This is how I read your recent corrections. Pick only what I should keep doing. Anything you leave is not saved.",
-        "pick_q": "Which answer is better? Only one of them used your rules. I'll tell you which after you pick.",
+        "pick_q": "Which is better? One used your rules; you'll see which after.",
         "pick_o": [("① is better", "the upper answer"), ("② is better", "the lower answer"), ("About the same", "I can't feel a difference")],
         "none": "None of these", "none_d": "Nothing is saved",
         "sample": "I can't seem to focus lately. What should I do?",
@@ -150,6 +151,28 @@ def cut(s: str, n: int, tail: bool = False) -> str:
     return s if len(s) <= n else ("…" + s[-n:] if tail else s[:n] + "…")
 
 
+def columns(s: str) -> int:
+    return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in s)
+
+
+def fit(s: str, rows: int, width: int, size: int = 0) -> str:
+    """The beginning of s in at most `rows` terminal rows, ending with its full length when cut."""
+    end = (f" …(전체 {size:,}자)" if lang() == "ko" else f" …({size:,} characters in all)") if size else "…"
+    out, used = [], 0
+    lines = [l.rstrip() for l in s.splitlines() if l.strip()]
+    for i, l in enumerate(lines):
+        need = -(-columns(l) // (width - 4)) or 1  # a little slack: words wrap early
+        last = used + need >= rows and (used + need > rows or i < len(lines) - 1)
+        if last:
+            room = (rows - used) * (width - 4) - columns(end)
+            while l and columns(l) > room:
+                l = l[:-1]
+            return "\n".join(out + [l.rstrip() + end])
+        out.append(l)
+        used += need
+    return "\n".join(out)
+
+
 def squash(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().strip("“”\"'… ").lower()
 
@@ -218,7 +241,13 @@ def card(step: str) -> list[dict]:
         return [question(q, [o[:2] for o in opts], head, multi) for q, head, multi, opts in CHOICES[l]]
     if step == "pick":
         p = km.load_state().get("proof")
-        return [question(f"{p['intro']}: “{cut(p['q'], 160)}”\n\n① {p['shown'][0]}\n\n② {p['shown'][1]}\n\n{t['pick_q']}", t["pick_o"])] if p else []
+        if not p:
+            return []
+        # the card does not scroll, so it has to fit the window: openings here, full answers above it (see full_answers)
+        rows, cols = (int(os.environ.get(k) or d) if (os.environ.get(k) or "1").isdigit() else d for k, d in (("LINES", 24), ("COLUMNS", 80)))
+        each, width = min(14, max(3, (rows - 15) // 2)), min(110, max(40, cols)) - 8
+        a, b = (fit(f"{n} {x}", each, width, size) for n, x, size in zip("①②", p["full"], p["len"]))
+        return [question(f"{fit(p['intro'] + ': ' + p['q'], 1, width)}\n{a}\n{b}\n{t['pick_q']}", t["pick_o"])]
     return []
 
 
@@ -380,15 +409,16 @@ def prove(rules: list[str], test: str, used: set[str], model: str) -> str:
         return ("[know-me] The comparison could not run (" + why + "). " + saved +
                 "Say plainly that the before/after comparison did not run, so the effect is not shown yet. Do not claim an improvement. The rules apply from your next answer:\n- " + "\n- ".join(rules))
 
-    def show(s):
-        rest = len(s) - SHOW_MAX
-        s = re.sub(r"\n{2,}", "\n", re.sub(r"\*\*|^#+ ", "", s, flags=re.M))  # cards show plain text
-        return s if rest < 80 else s[:SHOW_MAX].rstrip() + (f"\n(…뒤에 {rest:,}자 더 있음)" if ko else f"\n(…{rest:,} more characters)")
     mine_first = random.random() < 0.5
     pair = [mine, plain] if mine_first else [plain, mine]
     intro = {"first": ("처음에 하신 질문", "Your first question"), "sample": ("예시 질문", "A sample question")}.get(origin, ("예전에 하신 질문", "You once asked"))[0 if ko else 1]
-    update_state(proof={"mine": 0 if mine_first else 1, "origin": origin, "intro": intro, "q": q, "len": [len(x) for x in pair], "shown": [show(x) for x in pair], "rules": rules, "at": now()})
+    update_state(proof={"mine": 0 if mine_first else 1, "origin": origin, "intro": intro, "q": q, "len": [len(x) for x in pair], "full": [re.sub(r"\*\*|^#+ ", "", x, flags=re.M)[:FULL_MAX] for x in pair], "rules": rules, "at": now()})
     return "[know-me] Saved. Two fresh answers to one question are ready and the card shows both. Say nothing about them. Now " + open_card("pick")
+
+
+def full_answers() -> str:
+    p = km.load_state().get("proof")
+    return f"{p['intro']}: “{p['q']}”\n\n①\n{p['full'][0]}\n\n②\n{p['full'][1]}" if p else ""
 
 
 def reveal(answer: str) -> str:
@@ -573,7 +603,8 @@ def main() -> None:
         else:
             text = post(data)
             if text:
-                print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}, ensure_ascii=False))
+                full = full_answers()  # shown to the user directly; Claude does not see it
+                print(json.dumps({**({"systemMessage": full} if full else {}), "hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}, ensure_ascii=False))
         return
     km.ensure_home()
     if args[:1] == ["begin"]:
