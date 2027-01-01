@@ -16,6 +16,7 @@ description: know-me의 초상(propositions.md·core.md)·의도 사전을 고�
 새 자료나 오독을 넣을 때는 새 줄을 덧붙이지 말고, 관련된 기존 줄을 하나씩 찾아 셋 중 하나로 처리한다.
 명제 형식: `- P## | 명제 | 확신 | 지속·일시 YYYY-MM | 근거 | #태그` (`propositions.md` 머리 참고). 태그는 질문에 나올 법한 낱말로 단다(훅 `recall.py`가 태그·글자 겹침으로 꺼낸다).
 - **같은 말** → 근거 칸에 보태고 확신 +0.1(상한 0.9). `#default` 줄이 사용자에게서 확인되면 `#default`를 뗀다.
+- `#mine #always` 줄(본인이 확인한 것, 매 질문에 실림)을 바꿔 달라고 하면 그 줄을 고치거나 지운다. 태그는 그대로 둔다.
 - **새 내용** → 맞는 절에 새 ID로. 근거 없으면 확신 0.5.
 - **모순** → 확신만 깎지 말고 `reading.md`의 '틀렸을 때' 규칙대로 **조건을 붙여 다시 쓴다.** 옛 문장은 `(이전: …)`로 남긴다. 시기 차이면 `일시`+날짜로, 상황 차이면 "○○일 땐 A, △△일 땐 B"로.
 - **낡음 의심**(`일시` 명제가 날짜를 넘김) → 근거 칸에 `(YYYY-MM-DD 낡음 의심: 이유)`. 확정은 사용자 확인 뒤.
@@ -31,7 +32,7 @@ description: know-me의 초상(propositions.md·core.md)·의도 사전을 고�
 
 ## 2. 새 데이터 반영 (ingest)
 사용자가 `data/raw/`(또는 지정 폴더)에 데이터를 넣었다고 하면:
-1. Claude 기록이면 `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/collect.py" <conversations.json> > data/utterances.jsonl`, 그 밖(메신저 txt 등)은 사용자 발화만 추린다. 데이터는 로컬에서만 다룬다.
+1. AI가 잘못 읽은 순간만 보려면 `know-me:start` 스킬의 가져오기(import)가 먼저다(짧은 발췌만 읽어 한도를 덜 쓴다). 전부 읽으려면 Claude Code 기록·ChatGPT/claude.ai 내보내기(zip 또는 conversations.json)에서 `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/collect.py" <파일> > data/utterances.jsonl`, 그 밖(메신저 txt 등)은 사용자 발화만 추린다. 데이터는 로컬에서만 다룬다.
 2. 서브에이전트로 전부 읽고 `data/notes-<이름>.md`에 증거 노트(가치·사고방식·지금 흐름·긴장·억지 연결 위험, 인용+확신도+자료의 날짜)를 쓴다.
 3. 노트를 propositions 각 절과 맞대어 0의 넷(같은 말/새 내용/모순/낡음)으로 분류하고, **같은 말을 뺀 나머지**를 1의 4단계처럼 제안한다. 자료가 옛날 것이면 현재 줄을 바꾸지 말고 "예전엔 ~"으로만 붙인다. 데이터로 안 보이는 빈칸은 선택지 질문 1~3개로 묻는다(채팅, 한 번에 하나, 설명 공간 포함).
 

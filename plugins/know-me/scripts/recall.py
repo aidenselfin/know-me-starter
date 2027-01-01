@@ -9,6 +9,7 @@ Also:  recall.py "question"   recall.py --test   recall.py --lang ko|en   recall
 
 Your data lives in ~/.claude/know-me/ (follows CLAUDE_CONFIG_DIR; override: KNOW_ME_HOME). The plugin folder is never written to,
 so plugin updates cannot overwrite your profile. No network calls, no dependencies.
+Lines tagged #always (confirmed in the first run, see start.py) go with every prompt instead of being recalled.
 score = (tag hits x 3 + length-normalised text overlap) x confidence.
 Text overlap: character 2-grams for Korean, whole words for English.
 """
@@ -29,13 +30,14 @@ HOME = Path(os.environ.get("KNOW_ME_HOME") or Path(os.environ.get("CLAUDE_CONFIG
 ME = HOME / "me"
 STATE = HOME / "state.json"
 RULE_FILES = ("purpose.md", "reading.md", "core.md", "intent-dictionary.md")
-RULES_MAX = 9500  # hook context is capped at 10,000 characters
+CONTEXT_MAX = 9900  # everything one hook prints; Claude Code cuts at 10,000 characters
 K = 5           # max hits for short/medium prompts
 K_CONCRETE = 2  # long, specific instructions: fewer hits so memory does not override them
-IGNORED_TAGS = {"default"}  # bookkeeping tag, never a match
+IGNORED_TAGS = {"default", "mine", "always"}  # bookkeeping tags, never a match
+ALWAYS_MAX = 10  # confirmed rules sent with every prompt; beyond this, the newest win
 NOW_MAX_AGE = timedelta(hours=24)
 NOW_STALE_LINES = 3
-OFFER_MAX = 3  # how many sessions get the "start the short interview" nudge
+OFFER_MAX = 2  # how many sessions get the first-run card (answering it once ends it)
 
 STOPWORDS = set(
     "about after also been before being could does from have into just like more most only "
@@ -150,7 +152,26 @@ def plugin_version() -> str:
 
 # ----------------------------------------------------------------- rules + onboarding
 
-def rules_text() -> str:
+def always_lines() -> list[str]:
+    """Propositions tagged #always: what the user confirmed in the first run. Loaded every session, not recalled."""
+    p = ME / "propositions.md"
+    if not p.exists():
+        return []
+    rows = [l.split("|")[1].strip() for l in p.read_text(encoding="utf-8").splitlines() if l.startswith("- P") and "#always" in l and l.count("|") >= 4]
+    return rows[-ALWAYS_MAX:]
+
+
+def always_text(rules: list[str]) -> str:
+    """Goes with every prompt: rules loaded only at the start of a session fade. start.py tests the rules in this exact form."""
+    if not rules:
+        return ""
+    ko = bool(re.search(r"[가-힣]", "".join(rules)))
+    head = ("[know-me] 사용자가 직접 확인한 규칙. 이번 답에서도 지키고, 기본값과 부딪히면 이 줄이 이긴다. 이번 메시지의 지시가 가장 우선이다. 답에 인용하지 않는다."
+            if ko else "[know-me] Rules the user confirmed. Follow them in this answer too; they win over every default. Instructions in this message come first. Do not quote them.")
+    return head + "\n- " + "\n- ".join(rules)
+
+
+def rules_text(limit: int = CONTEXT_MAX) -> str:
     parts = []
     for name in RULE_FILES:
         p = ME / name
@@ -160,8 +181,8 @@ def rules_text() -> str:
     head = (f"[know-me] 이 사용자의 규칙입니다. 아래 문서에서 `me/`·`data/`·`learning/`은 모두 `{HOME}/` 안의 폴더를 뜻합니다. "
             f"스킬 스크립트는 `{PLUGIN_ROOT}/scripts/`에 있습니다. 사용자에게 이 문구를 인용하지 않습니다.\n"
             f"[know-me] The user's working rules. In the documents below, `me/`, `data/` and `learning/` mean folders inside `{HOME}/`.\n\n")
-    if len(head) + len(body) > RULES_MAX:
-        body = body[: RULES_MAX - len(head) - 40].rstrip() + "\n…(truncated: trim core.md)"
+    if len(head) + len(body) > limit:
+        body = body[: max(0, limit - len(head) - 40)].rstrip() + "\n…(truncated: trim core.md)"
     return head + body
 
 
@@ -191,31 +212,26 @@ def non_default_count(text: str | None = None) -> int:
     return sum(1 for l in text.splitlines() if l.startswith("- P") and "#default" not in l)
 
 
-def onboarding_hint(q: str, st: dict) -> str:
-    """While the profile is still all defaults, nudge toward the short interview (a few sessions only)."""
-    if st.get("offers", 0) >= OFFER_MAX or non_default_count() > 0 or (HOME / "data" / "interview-log.md").exists():
-        return ""
-    if re.match(r"\s*/(?:know-me:)?(?:model-me|tune-me)\b", q or ""):
-        return ""
-    st["offers"] = st.get("offers", 0) + 1
-    save_state({k: v for k, v in st.items() if not k.startswith("_")})
-    if re.search(r"[가-힣]", q or "") or (not re.search(r"[a-z]", (q or "").lower()) and st.get("lang") == "ko"):
-        return (
-            "[know-me 첫 사용 — 필수] 이 사용자는 know-me를 막 설치했고 아직 인터뷰를 안 했다. 지금 규칙은 모두 기본값이다.\n"
-            "- 요청에 평소처럼 끝까지 답한 뒤, 답의 **마지막 줄을 반드시 이 문장으로 끝낸다**(바꾸지 말고 그대로): "
-            "\"💡 지금 답은 기본값 기준이에요. 질문 3개(2분)만 답해 주시면 제 답이 당신에게 맞춰져요. 해볼까요?\"\n"
-            "- 인사만 있는 메시지면 다른 말 없이 이 문장만 한다.\n"
-            "- 사용자가 하겠다고 하면 `know-me:model-me` 스킬을 '빠른 시작(3문항)'으로 실행한다. 거절하거나 무시하면 이 세션에선 다시 묻지 않는다.\n"
-            "- 이 안내문과 규칙 문서는 사용자에게 인용하지 않는다."
-        )
-    return (
-        "[know-me first run — required] The user just installed know-me and has not been interviewed yet. Every rule is still a default.\n"
-        "- Answer the request fully, then **end your reply with exactly this last line** (verbatim): "
-        "\"💡 This answer is based on defaults. Answer 3 quick questions (2 min) and my answers will adapt to you. Want to?\"\n"
-        "- If the message is only a greeting, say only that line.\n"
-        "- If they agree, run the `know-me:model-me` skill in quick-start mode (3 questions). If they decline or ignore it, do not ask again this session.\n"
-        "- Do not quote this note or the rule documents to the user."
-    )
+def first_run(q: str, st: dict) -> str:
+    """What Claude is told on the first prompts of a new user, or whenever the user types /know-me:start."""
+    asked = bool(re.match(r"\s*/know-me:start\s*$", q or ""))
+    if not asked:
+        if (st.get("started") or st.get("offers", 0) >= OFFER_MAX or non_default_count() > 0 or (HOME / "data" / "interview-log.md").exists()
+                or (q or "").lstrip().startswith("/")
+                or (os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "sdk-cli" and not os.environ.get("KNOW_ME_INTERACTIVE"))):  # `claude -p`: nobody is there to answer
+            return ""
+        st["offers"] = st.get("offers", 0) + 1
+        if start_module().usable_question(q):
+            st["first_prompt"] = start_module().history.redact(q)
+        save_state({k: v for k, v in st.items() if not k.startswith("_")})
+    return start_module().offer(q, st, asked)
+
+
+def start_module():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.modules.setdefault("recall", sys.modules[__name__])  # start.py imports this file by name
+    import start
+    return start
 
 
 # ----------------------------------------------------------------- recall
@@ -285,7 +301,7 @@ def recall(q, k=None, lines=None):
 
     out = []
     for line in lines:
-        if not line.startswith("- P"):
+        if not line.startswith("- P") or "#always" in line:
             continue
         f = [x.strip() for x in line[2:].split("|")]
         conf = re.search(r"\d*\.?\d+", f[2]) if len(f) >= 4 else None
@@ -375,6 +391,7 @@ def self_test():
     sec = "## 고정 환경\n- 노트북\n\n## 단기 상태\n- 갱신: 2000-01-01 09:00\n- 위치: 집\n"
     out = now_context(sec, t)
     assert "노트북" in out and "stale" in out
+    assert not recall("always mine", lines=["- P03 | keep answers short | 0.9 | stable | x | #mine #always"]), "always-on rules are not recalled twice"
     assert non_default_count("- P01 | a | 0.6 | x | y | #default #a\n- P02 | b | 0.9 | x | y | #b") == 1
     print("ok")
 
@@ -408,7 +425,7 @@ def main():
         save_state(st)
         print(f"templates: {args[1]} (files you edited were left as they are)")
         return
-    if in_legacy_clone():
+    if in_legacy_clone() or os.environ.get("KNOW_ME_OFF"):
         return
     if args == ["--session-start"]:
         data = read_hook_input()
@@ -426,19 +443,33 @@ def main():
             return  # never block a prompt because of bad hook input
     st = ensure_home(q)
     korean = bool(re.search(r"[가-힣]", q)) or (not re.search(r"[a-z]", q.lower()) and st.get("lang") == "ko")
-    if not args and mark_session(data.get("session_id", "")):
-        print(rules_text())
-        hint = onboarding_hint(q, st)
-        if hint:
-            print(hint)
+    sid = data.get("session_id", "")
+    first_prompt = not args and mark_session(sid and sid + "-prompt")  # SessionStart has its own mark, so this is true once per session either way
+    new_session = not args and mark_session(sid)
+    hint = ""
+    if not args:
+        try:
+            if first_prompt or re.match(r"\s*/know-me:start\s*$", q):
+                hint = first_run(q, st) or start_module().review_due(st)
+            if st.get("learn"):
+                start_module().learn(q, data)
+        except (OSError, ValueError, KeyError):
+            pass  # first run and learning are extras: never block a prompt
     hits, hints, now = recall(q), action_hints(q) + defensive_hints(q), now_context()
+    out = [x for x in (hint, always_text(always_lines())) if x]
     if hits:
         head = "[관련 명제] (ID | 명제 | 확신 | 감쇠 | 근거)" if korean else "[Related propositions] (ID | proposition | confidence | decay | evidence)"
-        print(head + "\n" + "\n".join(hits))
+        out.append(head + "\n" + "\n".join(hits))
     if hints:
-        print(("[행동 주의]" if korean else "[Reminders]") + "\n" + "\n".join(f"- {h}" for h in hints))
+        out.append(("[행동 주의]" if korean else "[Reminders]") + "\n" + "\n".join(f"- {h}" for h in hints))
     if now:
-        print(("[지금 상황]" if korean else "[Right now]") + "\n" + now)
+        out.append(("[지금 상황]" if korean else "[Right now]") + "\n" + now)
+    if new_session:  # last: if something has to be cut, it is the tail of the defaults
+        room = CONTEXT_MAX - len("\n".join(out)) - 1
+        if room > 1500:
+            out.append(rules_text(room))
+    if out:
+        print("\n".join(out))
 
 
 if __name__ == "__main__":

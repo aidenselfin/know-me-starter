@@ -8,7 +8,7 @@
     {
       "name": "know-me",
       "source": "./plugins/know-me",
-      "description": "Working rules + per-prompt recall of your own propositions + interview/tune skills. Profile stays in ~/.claude/know-me."
+      "description": "Learns from the moments you corrected Claude: you only pick, then compare answers blind. Working rules, per-prompt recall and interview/tune skills. Profile stays in ~/.claude/know-me."
     },
     {
       "name": "second-angle",

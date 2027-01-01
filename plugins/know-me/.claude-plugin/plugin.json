@@ -1,8 +1,8 @@
 {
   "name": "know-me",
   "displayName": "know-me (나를 아는 AI)",
-  "version": "0.2.2",
-  "description": "Makes Claude read your intent and get less wrong over time: always-on working rules, a hook that recalls only the relevant propositions about you, and skills that interview you and tune the profile. Your profile lives in ~/.claude/know-me, never inside the plugin.",
+  "version": "0.3.0",
+  "description": "Finds the moments you told Claude \"no, that's not it\" in past conversations (only after you agree), lets you pick which rules are right, and shows a blind before/after on your own question. Then it keeps learning from your corrections. Your profile lives in ~/.claude/know-me, never inside the plugin.",
   "author": {
     "name": "Juhyeon Kim"
   },
